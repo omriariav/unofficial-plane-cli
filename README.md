@@ -155,10 +155,16 @@ Token-safe usage docs for coding agents live in [`integrations/`](integrations/)
 - `integrations/codex/` — Codex CLI config + `AGENTS.md` guidance.
 
 The plugin bundles are present as repo-local package sources for runtimes that
-support local plugin-bundle loading or marketplace packaging. Current Codex and
-Claude Code plugin commands are marketplace-oriented, so use the legacy
-`integrations/` files for manual skill/prompt installation until a
-runtime-specific local install flow is verified.
+support local plugin-bundle loading or marketplace packaging. Claude Code can
+install the Claude bundle through this repo's marketplace manifest:
+
+```bash
+claude plugin marketplace add omriariav/unofficial-plane-cli
+claude plugin install plane-cli-claude@unofficial-plane-cli
+```
+
+The Codex bundle remains a repo-local package source until a runtime-specific
+Codex local install or marketplace flow is verified.
 
 All agent integrations instruct the agent to pass tokens via the environment and
 never echo them.
