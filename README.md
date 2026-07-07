@@ -121,6 +121,8 @@ Notes:
   and stripped). UUIDs also work.
 - Built-in workspace alias: `dv` → `dev-velocity` (extend via
   `workspace_aliases` in the config file).
+- `list` and `search` follow Plane's cursor pagination, so they return **all**
+  matching issues, not just the first 100.
 
 ## Safety notes
 
@@ -130,9 +132,15 @@ Notes:
 - The config file is created with `0600` permissions.
 - `config.json`/`*.local.json` are git-ignored so a stored token can't be
   committed.
-- No `delete` command — destructive operations are intentionally out of scope.
-- The `api` escape hatch is workspace-scoped and read-through the same
-  redaction, but it will send whatever method/body you pass — use with care.
+- There is **no dedicated `delete` command** — the first-class subcommands
+  (`list`/`get`/`create`/`update`/`comment`) never delete data. This is a
+  scoping choice, not a hard guarantee that the tool cannot delete: the `api`
+  escape hatch (below) can issue any HTTP method.
+- The `api` command is a raw, workspace-scoped debug escape hatch. It sends
+  **whatever method and body you pass**, including destructive ones like
+  `DELETE` and `PUT`, so it can modify or remove Plane data. Its output goes
+  through the same token redaction, but it performs no confirmation — treat it
+  as a power tool and prefer the first-class subcommands for normal work.
 
 ## Agent integrations
 

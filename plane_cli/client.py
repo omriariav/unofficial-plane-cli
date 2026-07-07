@@ -139,6 +139,30 @@ class PlaneClient:
             return result["results"]
         return result if isinstance(result, list) else []
 
+    def _get_all(self, path: str, params: Optional[dict] = None) -> list:
+        """GET a collection, following Plane's cursor pagination to completion.
+
+        Plane paginates with ``next_page_results``/``next_cursor`` on the
+        response envelope. When those keys are absent (bare list, or a build
+        that returns everything in one page), this returns the single page — so
+        it is backward-compatible with non-paginated responses.
+        """
+        merged = {"per_page": 100}
+        merged.update(params or {})
+        items: list = []
+        seen_cursors = set()
+        while True:
+            resp = self.request("GET", path, params=merged)
+            items.extend(self.rows(resp))
+            if not isinstance(resp, dict) or not resp.get("next_page_results"):
+                break
+            cursor = resp.get("next_cursor")
+            if not cursor or cursor in seen_cursors:
+                break  # no cursor or a repeat => stop rather than loop forever
+            seen_cursors.add(cursor)
+            merged = dict(merged, cursor=cursor)
+        return items
+
     # -- compat resolution ----------------------------------------------
     def resolve_resource(self, project_id: str) -> str:
         """Return the working issue-resource name ('issues' or 'work-items').
@@ -174,21 +198,34 @@ class PlaneClient:
         shapes and return a clear compatibility error if none works.
         """
         failures = []
+        statuses = []
         for candidate in ("users/me/workspaces/", "workspaces/me/", "workspaces/"):
             try:
                 return self.rows(self.request_root("GET", candidate, params={"per_page": 100}))
             except ApiError as exc:
                 failures.append(f"{candidate} -> HTTP {exc.status or 'transport'}")
+                statuses.append(exc.status)
                 if exc.status in (401, 403, 404):
-                    continue
+                    continue  # route may be absent (404) or reject token auth (401/403); try next
                 raise
+        detail = "; ".join(failures)
+        # If every route rejected the credentials (401/403) and none were merely
+        # missing (404), this is a token problem, not an endpoint-compat problem —
+        # switching to -w would fail the same way, so say so plainly.
+        if statuses and all(s in (401, 403) for s in statuses):
+            raise ApiError(
+                f"workspace listing rejected the API token ({detail}). "
+                "The token is missing, invalid, or lacks access — check PLANE_API_TOKEN.",
+                status=statuses[-1],
+            )
         raise ApiError(
             "could not list workspaces with API-token auth "
-            f"({'; '.join(failures)}). Use a known workspace slug with -w."
+            f"({detail}). This Plane build may not expose workspace listing to API "
+            "tokens; use a known workspace slug with -w."
         )
 
     def list_projects(self) -> list:
-        return self.rows(self.request("GET", "projects/", params={"per_page": 100}))
+        return self._get_all("projects/")
 
     def list_states(self, project_id: str) -> list:
         return self.rows(self.request("GET", f"projects/{project_id}/states/", params={"per_page": 100}))
@@ -198,9 +235,7 @@ class PlaneClient:
 
     def list_issues(self, project_id: str, params: Optional[dict] = None) -> list:
         resource = self.resolve_resource(project_id)
-        merged = {"per_page": 100}
-        merged.update(params or {})
-        return self.rows(self.request("GET", f"projects/{project_id}/{resource}/", params=merged))
+        return self._get_all(f"projects/{project_id}/{resource}/", params)
 
     def get_issue(self, project_id: str, issue_id: str) -> Any:
         resource = self.resolve_resource(project_id)

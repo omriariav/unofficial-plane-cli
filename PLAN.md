@@ -112,5 +112,8 @@ never committed.
 - Field-name differences on **write** between very new Plane and v1.3.1 are
   assumed compatible (`name`, `priority`, `state`, `labels`, `description_html`);
   documented rather than exhaustively verified against a Cloud instance.
-- No pagination beyond `per_page=100` for very large projects.
-- No `delete` command by design (destructive; out of scope).
+- `list`/`search` and project listing follow Plane's cursor pagination
+  (`next_page_results`/`next_cursor`); `states`/`labels` still fetch a single
+  100-item page (bounded sets in practice).
+- No dedicated `delete` subcommand by design; the raw `api` escape hatch can
+  still issue destructive methods (documented in README safety notes).

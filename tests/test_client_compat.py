@@ -114,7 +114,9 @@ class TestCompat(unittest.TestCase):
             workspaces = client.list_workspaces()
             self.assertEqual(workspaces[0]["slug"], "cloud-ws")
 
-    def test_list_workspaces_reports_api_token_auth_gap(self):
+    def test_list_workspaces_mixed_404_401_reports_compat_gap(self):
+        # Some routes missing (404) and one rejecting auth (401): a known slug via
+        # -w may still work, so keep the compatibility guidance.
         def route(method, path, headers, body):
             if "/users/me/workspaces/" in path:
                 return 404, {"detail": "nf"}
@@ -129,7 +131,46 @@ class TestCompat(unittest.TestCase):
             client = PlaneClient(cfg, None)
             with self.assertRaises(ApiError) as ctx:
                 client.list_workspaces()
-            self.assertIn("Use a known workspace slug", str(ctx.exception))
+            self.assertIn("known workspace slug", str(ctx.exception))
+
+    def test_list_workspaces_all_auth_failures_reports_token_error(self):
+        # Every route rejects the credentials (401/403): this is a token problem,
+        # not an endpoint-compat problem — switching to -w would not help.
+        def route(method, path, headers, body):
+            if "/users/me/workspaces/" in path:
+                return 403, {"detail": "Given API token is not valid"}
+            if "/workspaces/me/" in path:
+                return 401, {"detail": "Given API token is not valid"}
+            if path.rstrip("?").endswith("/workspaces/") or "/workspaces/?" in path:
+                return 403, {"detail": "Given API token is not valid"}
+            return 403, {"detail": "nf"}
+
+        with MockPlaneServer(route) as srv:
+            cfg = make_config(srv.base_url, "auto")
+            client = PlaneClient(cfg, None)
+            with self.assertRaises(ApiError) as ctx:
+                client.list_workspaces()
+            msg = str(ctx.exception)
+            self.assertIn("rejected the API token", msg)
+            self.assertNotIn("known workspace slug", msg)
+
+    def test_list_issues_follows_cursor_pagination(self):
+        def route(method, path, headers, body):
+            # First page advertises more; second page ends the run.
+            if "cursor=PAGE2" in path:
+                return 200, {"results": [{"id": "i2", "sequence_id": 2, "name": "b"}],
+                             "next_page_results": False, "next_cursor": None}
+            if "/issues/" in path:
+                return 200, {"results": [{"id": "i1", "sequence_id": 1, "name": "a"}],
+                             "next_page_results": True, "next_cursor": "PAGE2"}
+            return 404, {"detail": "nf"}
+
+        with MockPlaneServer(route) as srv:
+            cfg = make_config(srv.base_url, "issues")
+            client = PlaneClient(cfg, "personal")
+            issues = client.list_issues(PROJECT_ID)
+            self.assertEqual([i["sequence_id"] for i in issues], [1, 2])
+            self.assertTrue(any("cursor=PAGE2" in r["path"] for r in srv.requests))
 
     def test_create_uses_resolved_resource(self):
         created = {}

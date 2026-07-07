@@ -57,3 +57,7 @@ plane update <project> <issue-number> --state-name "In Progress"
 plane comment <project> <issue-number> "Note"
 plane api GET projects/            # raw escape hatch, still redacted
 ```
+
+Note: `plane api` sends any method you pass, including destructive ones
+(`DELETE`/`PUT`). Prefer the first-class subcommands; only use `api` for reads
+or when explicitly authorized for a specific write.
