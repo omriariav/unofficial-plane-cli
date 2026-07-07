@@ -9,20 +9,26 @@ Token-safe usage docs for coding agents driving the unofficial Plane CLI.
 - `../plugins/plane-cli-claude/` - Claude Code plugin bundle with
   `.claude-plugin/plugin.json` and the same `plane-cli` skill content.
 
-These are repo-local bundle roots for validation, packaging, and runtimes that
-explicitly support local plugin-bundle loading:
+These are repo-local bundle roots for validation and packaging:
 
 - Codex: `./plugins/plane-cli-codex`
 - Claude Code: `./plugins/plane-cli-claude`
+
+Claude Code can install the Claude bundle through the marketplace manifest at
+`../.claude-plugin/marketplace.json`:
+
+```bash
+claude plugin marketplace add omriariav/unofficial-plane-cli
+claude plugin install plane-cli-claude@unofficial-plane-cli
+```
 
 The bundles are intentionally duplicated rather than symlinked so archived
 plugin installs contain all required skill files. Keep both `SKILL.md` files
 aligned when editing token-safety guidance.
 
-Current Codex and Claude Code plugin commands are marketplace-oriented, and this
-repo does not publish those bundles to a marketplace yet. Until a runtime-specific
-local install flow is verified, use these directories as plugin package sources or
-use the legacy copy/paste integration below.
+The Codex bundle remains a repo-local package source until a runtime-specific
+Codex local install or marketplace flow is verified. Use the legacy copy/paste
+integration below when a runtime cannot load the bundle directly.
 
 ## Legacy copy/paste integrations
 

@@ -1,0 +1,17 @@
+{
+  "name": "unofficial-plane-cli",
+  "description": "Claude Code marketplace for the unofficial Plane CLI plugin.",
+  "owner": {
+    "name": "Omri Ariav",
+    "url": "https://github.com/omriariav"
+  },
+  "plugins": [
+    {
+      "name": "plane-cli-claude",
+      "source": "./plugins/plane-cli-claude",
+      "description": "Token-safe Claude Code skill for using the unofficial Plane CLI against local, self-hosted, and compatible Plane Cloud APIs.",
+      "category": "productivity",
+      "homepage": "https://github.com/omriariav/unofficial-plane-cli"
+    }
+  ]
+}
