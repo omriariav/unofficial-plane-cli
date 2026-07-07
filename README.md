@@ -43,9 +43,11 @@ export PLANE_BASE_URL=http://localhost:8080/api/v1   # self-hosted default
 Environment variables are the recommended path:
 
 ```bash
-export PLANE_API_TOKEN=your_token_here            # applies to all workspaces
-export PLANE_TOKEN_PERSONAL=personal_ws_token     # per-workspace override
-export PLANE_TOKEN_DEV_VELOCITY=dv_ws_token        # slug uppercased, - -> _
+# Applies to all workspaces. Input is hidden and not stored in shell history.
+read -rsp "Plane API token: " PLANE_API_TOKEN && export PLANE_API_TOKEN && printf '\n'
+
+# Per-workspace overrides use PLANE_TOKEN_<SLUG> where the slug is uppercased
+# and "-" becomes "_", for example PLANE_TOKEN_DEV_VELOCITY.
 ```
 
 Or store it in a `0600` config file via a hidden prompt (never echoed, never
@@ -146,10 +148,20 @@ Notes:
 
 Token-safe usage docs for coding agents live in [`integrations/`](integrations/):
 
+- `plugins/plane-cli-codex/` — Codex plugin bundle with a `plane-cli` skill.
+- `plugins/plane-cli-claude/` — Claude Code plugin bundle with the same
+  token-safe `plane-cli` skill.
 - `integrations/claude/skills/plane-cli/SKILL.md` — Claude Code skill.
 - `integrations/codex/` — Codex CLI config + `AGENTS.md` guidance.
 
-Both instruct the agent to pass tokens via the environment and never echo them.
+The plugin bundles are present as repo-local package sources for runtimes that
+support local plugin-bundle loading or marketplace packaging. Current Codex and
+Claude Code plugin commands are marketplace-oriented, so use the legacy
+`integrations/` files for manual skill/prompt installation until a
+runtime-specific local install flow is verified.
+
+All agent integrations instruct the agent to pass tokens via the environment and
+never echo them.
 
 ## Tests
 
@@ -176,9 +188,12 @@ unset PLANE_API_TOKEN
 python3 -m plane_cli --base-url http://localhost:8080/api/v1 -w personal projects
 
 # 3. with a real token: list projects
-export PLANE_API_TOKEN=your_token_here
+# Set PLANE_API_TOKEN outside this snippet, or use:
+#   plane config set-token personal
 python3 -m plane_cli --base-url http://localhost:8080/api/v1 -w personal projects
 
-# 4. confirm redaction even in debug mode (token must NOT appear)
-python3 -m plane_cli --debug -w personal projects 2>&1 | grep your_token_here   # no output
+# 4. confirm redaction with a fake sentinel token (safe for shell history)
+PLANE_API_TOKEN=plane_cli_redaction_sentinel \
+  python3 -m plane_cli --debug --base-url http://localhost:8080/api/v1 -w personal projects 2>&1 \
+  | grep plane_cli_redaction_sentinel   # no output
 ```
