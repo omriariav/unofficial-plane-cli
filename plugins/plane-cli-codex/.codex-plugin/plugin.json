@@ -1,0 +1,26 @@
+{
+  "name": "plane-cli-codex",
+  "version": "0.1.0",
+  "description": "Safe terminal usage of the unofficial Plane CLI from Codex: list/create/update Plane issues and work-items across self-hosted Plane and Plane Cloud, with API tokens supplied only via environment variables and redacted from all output.",
+  "author": {
+    "name": "Omri Ariav"
+  },
+  "homepage": "https://github.com/omriariav/unofficial-plane-cli",
+  "repository": "https://github.com/omriariav/unofficial-plane-cli",
+  "license": "MIT",
+  "keywords": ["plane", "cli", "issue-tracker", "project-management"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Plane CLI for Codex",
+    "shortDescription": "Manage Plane issues/work-items from Codex, with token redaction.",
+    "longDescription": "Wraps the dependency-free `plane` CLI so Codex can inspect and update Plane projects and issues. Auto-bridges the old /issues and newer /work-items endpoints, reads before writing, and keeps API tokens in environment variables only - never printed, logged, or committed.",
+    "developerName": "Omri Ariav",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Use Plane CLI safely from Codex.",
+      "List Plane issues without exposing tokens.",
+      "Update a Plane issue after confirming it."
+    ]
+  }
+}
