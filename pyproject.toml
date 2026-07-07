@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unofficial-plane-cli"
+version = "0.1.0"
+description = "Unofficial, dependency-free command-line client for the Plane issue tracker"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Omri Ariav" }]
+keywords = ["plane", "cli", "issue-tracker", "project-management"]
+classifiers = [
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+]
+# No runtime dependencies: standard library only.
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/omriariav/unofficial-plane-cli"
+
+[project.scripts]
+plane = "plane_cli.cli:main"
+
+[tool.setuptools]
+packages = ["plane_cli"]
+
+[tool.setuptools.package-data]
+plane_cli = ["py.typed"]
