@@ -1,0 +1,40 @@
+# Codex custom-prompt / tool descriptor for the unofficial Plane CLI.
+# Register this so Codex knows a safe, token-preserving way to drive Plane.
+interface:
+  display_name: "Plane CLI"
+  short_description: "Manage Plane issues/work-items from the terminal, with token redaction."
+  default_prompt: >
+    Use the `plane` CLI (or `python -m plane_cli`) to inspect or update Plane
+    projects and issues. Read before writing. Pass the API token only via the
+    PLANE_API_TOKEN / PLANE_TOKEN_<SLUG> environment variables and never print,
+    echo, log, or commit it. Select --endpoint-mode issues for old self-hosted
+    Plane (v1.3.x) or work-items for Plane Cloud; omit for auto-detect.
+
+safety:
+  never_print_secrets: true
+  secret_env_vars:
+    - PLANE_API_TOKEN
+    - "PLANE_TOKEN_*"
+  forbidden_commands:
+    - "echo $PLANE_API_TOKEN"
+    - "env | grep -i token"
+  notes: >
+    The CLI masks tokens in `config show`, `--debug`, and error messages. Prefer
+    those surfaces. `plane workspaces` is best-effort because some Plane builds
+    do not expose workspace listing to API-token auth; use a known slug with -w
+    when needed. Do not implement or request a delete operation.
+
+commands:
+  read_only:
+    - "plane workspaces"
+    - "plane -w <ws> projects"
+    - "plane -w <ws> states <project>"
+    - "plane -w <ws> labels <project>"
+    - "plane -w <ws> list <project> --state-name <state> --priority <p>"
+    - "plane -w <ws> get <project> <issue-number>"
+    - "plane -w <ws> comments <project> <issue-number>"
+    - "plane -w <ws> search \"<query>\" --project <project>"
+  writes_require_explicit_request:
+    - "plane -w <ws> create <project> \"Title\" --state-name Backlog --priority high --label-names \"Bug\""
+    - "plane -w <ws> update <project> <issue-number> --state-name \"In Progress\""
+    - "plane -w <ws> comment <project> <issue-number> \"Note\""
